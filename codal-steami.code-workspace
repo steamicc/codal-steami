@@ -16,16 +16,12 @@
       "path": "codal/libraries/codal-stm32"
     },
     {
-      "name": "codal-stm32-DISCO_L475VG_IOT",
-      "path": "codal/libraries/codal-stm32-DISCO_L475VG_IOT"
-    },
-    {
       "name": "codal-stm32-STEAM32_WB55RG",
       "path": "codal/libraries/codal-stm32-STEAM32_WB55RG"
     },
     {
-      "name": "codal-stm32-PNUCLEO_WB55RG",
-      "path": "codal/libraries/codal-stm32-PNUCLEO_WB55RG"
+      "name": "codal-steami-samples",
+      "path": "codal/libraries/codal-steami-samples"
     }
   ],
   "settings": {
@@ -73,7 +69,8 @@
       "${workspaceFolder:codal-stm32}/system/Middlewares/ST/STM32_USB_Device_Library/Class/WebUSB/Src/*",
       "${workspaceFolder:codal-stm32-STEAM32_WB55RG}/inc/*",
       "${workspaceFolder:codal-stm32-STEAM32_WB55RG}/model/*",
-      "${workspaceFolder:codal-stm32-STEAM32_WB55RG}/samples/*"
+      "${workspaceFolder:codal-stm32-STEAM32_WB55RG}/samples/*",
+      "${workspaceFolder:codal-steami-samples}/samples/**"
     ],
 
     "files.associations": {
@@ -185,50 +182,30 @@
         "group": "build"
       },
       {
-        "label": "build codal-stm32-DISCO_L475VG_IOT",
-        "args": [],
-        "type": "shell",
-        "command": "make build_codal-stm32-DISCO_L475VG_IOT",
-        "problemMatcher": {
-          "owner": "cpp",
-          "source": "gcc",
-          "fileLocation": "absolute",
-          "pattern": {
-            "regexp": "^(.*):(\\d+):(\\d+):\\s+(warning|error):\\s+(.*)$",
-            "file": 1,
-            "line": 2,
-            "column": 3,
-            "severity": 4,
-            "message": 5
-          }
-        },
-        "group": "build"
-      },
-      {
-        "label": "build codal-stm32-PNUCLEO_WB55RG",
-        "args": [],
-        "type": "shell",
-        "command": "make build_codal-stm32-PNUCLEO_WB55RG",
-        "problemMatcher": {
-          "owner": "cpp",
-          "source": "gcc",
-          "fileLocation": "absolute",
-          "pattern": {
-            "regexp": "^(.*):(\\d+):(\\d+):\\s+(warning|error):\\s+(.*)$",
-            "file": 1,
-            "line": 2,
-            "column": 3,
-            "severity": 4,
-            "message": 5
-          }
-        },
-        "group": "build"
-      },
-      {
         "label": "build codal-stm32-STEAM32_WB55RG",
         "args": [],
         "type": "shell",
         "command": "make build_codal-stm32-STEAM32_WB55RG",
+        "problemMatcher": {
+          "owner": "cpp",
+          "source": "gcc",
+          "fileLocation": "absolute",
+          "pattern": {
+            "regexp": "^(.*):(\\d+):(\\d+):\\s+(warning|error):\\s+(.*)$",
+            "file": 1,
+            "line": 2,
+            "column": 3,
+            "severity": 4,
+            "message": 5
+          }
+        },
+        "group": "build"
+      },
+      {
+        "label": "build codal-steami-samples",
+        "args": [],
+        "type": "shell",
+        "command": "make build_codal-steami-samples SAMPLE=${input:sample}",
         "problemMatcher": {
           "owner": "cpp",
           "source": "gcc",
@@ -302,6 +279,14 @@
         "group": {
           "kind": "test"
         }
+      }
+    ],
+    "inputs": [
+      {
+        "id": "sample",
+        "type": "promptString",
+        "description": "Sample to build: a flag of samples/main.cpp in codal-steami-samples",
+        "default": "BLINK_SAMPLE"
       }
     ]
   },

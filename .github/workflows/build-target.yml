@@ -17,6 +17,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: make setup
       - run: make build_all
+      # A second sample checks that a change of sample starts from an empty build folder.
+      - run: make build_codal-steami-samples SAMPLE=DEMO_SAMPLE
   notify:
     name: Notify failed build
     needs: [build]
