@@ -101,4 +101,7 @@ commit conventions, the checks and the code style.
 
 ## License
 
-[MIT](LICENSE).
+[GPL-3.0-or-later](LICENSE), with an [additional permission](LICENSE-EXCEPTION.md) to link with the
+software of STMicroelectronics under SLA0044 (Bluetooth and USB).
+
+The code published before this change was under the MIT license: its notice stays in [LICENSES/MIT.txt](LICENSES/MIT.txt).
