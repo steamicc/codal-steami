@@ -69,7 +69,7 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work
 | `make setup` | Clone the repositories that are missing. |
 | `make build` | Build the current target and sample (the Blink of the board target the first time). |
 | `make build_codal-stm32-STEAM32_WB55RG` | Build the default application of the board target (Blink). |
-| `make build_codal-steami-samples SAMPLE=BUTTONS_SAMPLE` | Build one sample. Without `SAMPLE`, the default sample. |
+| `make build_codal-steami-samples SAMPLE=LEDS_BOUTONS_SAMPLE` | Build one sample. Without `SAMPLE`, the default sample. |
 | `make build_all` | Build both targets. |
 | `make pull_all` | Update every repository (`git pull --ff-only origin main`). |
 | `make flash` | Build, then flash through the debug probe with pyOCD. |

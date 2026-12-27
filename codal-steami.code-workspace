@@ -286,7 +286,7 @@
         "id": "sample",
         "type": "promptString",
         "description": "Sample to build: a flag of samples/main.cpp in codal-steami-samples",
-        "default": "BLINK_SAMPLE"
+        "default": "CLIGNOTER_LED_SAMPLE"
       }
     ]
   },
