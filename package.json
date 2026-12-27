@@ -2,7 +2,7 @@
   "name": "codal-steami",
   "private": true,
   "description": "Development environment for CODAL on the STeaMi board.",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "engines": {
     "node": ">=20.17"
   },
