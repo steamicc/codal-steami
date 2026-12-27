@@ -44,7 +44,7 @@ jobs:
 
       # A second sample checks that a change of sample starts from an empty build folder.
       - name: Build another sample
-        run: make build_codal-steami-samples SAMPLE=DEMO_SAMPLE
+        run: make build_codal-steami-samples SAMPLE=COMPOSANTS_SAMPLE
 
   notify:
     name: Notify failed build

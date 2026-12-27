@@ -15,7 +15,7 @@ CODAL := codal
 DEFAULT_CODAL_TARGET := $(BOARD_TARGET)
 
 # Exemple à construire avec la cible codal-steami-samples
-# (ex. make build_codal-steami-samples SAMPLE=BUTTONS_SAMPLE).
+# (ex. make build_codal-steami-samples SAMPLE=LEDS_BOUTONS_SAMPLE).
 # Vide : l'exemple par défaut de la cible.
 SAMPLE ?=
 

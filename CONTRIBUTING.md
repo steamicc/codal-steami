@@ -71,7 +71,7 @@ docs: Explain how to build one sample.
 | `check-commits` | each pull request | branch name, commit messages, pull request title |
 
 Before a pull request that changes the `Makefile`, run `make build_all` and build one sample
-(`make build_codal-steami-samples SAMPLE=DEMO_SAMPLE`).
+(`make build_codal-steami-samples SAMPLE=COMPOSANTS_SAMPLE`).
 
 ## Tool versions
 
