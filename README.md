@@ -96,10 +96,9 @@ copies to `codal/scripts`.
 
 ## Contributing
 
-Open an issue before a pull request. Commits follow
-[Conventional Commits](https://www.conventionalcommits.org) (`commitlint.config.js`); C and C++
-sources follow `.clang-format`.
+Open an issue before a pull request. [CONTRIBUTING.md](CONTRIBUTING.md) gives the branch and
+commit conventions, the checks and the code style.
 
 ## License
 
-MIT.
+[MIT](LICENSE).
