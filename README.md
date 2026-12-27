@@ -59,7 +59,7 @@ Without VS Code, run `make` in the image:
 
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work \
-    letssteam/makecode-toolchain:latest make setup build
+    letssteam/makecode-toolchain:latest@sha256:957c27d3d589234f31a24e7ecb4dd5dc336055413b0161c751c3fbfeeef5f909 make setup build
 ```
 
 ## Make targets

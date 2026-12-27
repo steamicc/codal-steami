@@ -5,26 +5,56 @@ on:
     branches:
       - main
   pull_request:
+  workflow_dispatch:
   repository_dispatch:
     types: [trigger-workflow]
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its previous run; a run started on main finishes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     container:
-      image: letssteam/makecode-toolchain:latest
+      # Same image as .devcontainer/Dockerfile and README.md: the first step checks it.
+      image: letssteam/makecode-toolchain:latest@sha256:957c27d3d589234f31a24e7ecb4dd5dc336055413b0161c751c3fbfeeef5f909
       options: --user 1001 --security-opt no-new-privileges
     steps:
-      - uses: actions/checkout@v4
-      - run: make setup
-      - run: make build_all
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check that the toolchain image is the same everywhere
+        run: |
+          grep -hoE 'letssteam/makecode-toolchain:[^ ]+' \
+            .devcontainer/Dockerfile README.md .github/workflows/build-target.yml |
+            grep -v '\[' | sort | uniq -c | tee /tmp/images
+          test "$(wc -l < /tmp/images)" -eq 1
+
+      - name: Clone the CODAL repositories
+        run: make setup
+
+      - name: Build both targets
+        run: make build_all
+
       # A second sample checks that a change of sample starts from an empty build folder.
-      - run: make build_codal-steami-samples SAMPLE=DEMO_SAMPLE
+      - name: Build another sample
+        run: make build_codal-steami-samples SAMPLE=DEMO_SAMPLE
+
   notify:
     name: Notify failed build
     needs: [build]
-    if: failure() && github.event.pull_request == null
+    if: failure() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
     steps:
-      - uses: jayqi/failed-build-issue-action@v1
+      - uses: jayqi/failed-build-issue-action@20c082d7b8ad9e32464211b83fe07b1175164335 # v1.4.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}

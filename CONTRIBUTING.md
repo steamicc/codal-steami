@@ -77,3 +77,7 @@ Before a pull request that changes the `Makefile`, run `make build_all` and buil
 
 Tools are pinned to an exact version, never to a range or to `latest`: the npm tooling in
 `package.json`, the actions by commit in the workflows.
+
+The toolchain image only has the tag `latest`, so it is pinned by digest, in three files that change
+together: `.devcontainer/Dockerfile`, `.github/workflows/build-target.yml` and `README.md`.
+`build-target` fails when they differ.
