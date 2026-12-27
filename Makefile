@@ -321,6 +321,12 @@ all : clean setup build
 .PHONY : setup
 setup : clone_all
 
+# Installation des hooks git (husky, commitlint). Demande Node.js sur la machine où l'on commite :
+# l'image de la chaîne d'outils n'en contient pas.
+.PHONY: prepare
+prepare:
+	npm ci
+
 # Affiche toutes les cibles disponibles dans le Makefile
 .PHONY: list
 list:
