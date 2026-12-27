@@ -5,36 +5,55 @@
 ROOT_DIR := $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 
 # Definitions des groupes de dépôts
-CODAL_TARGETS := codal-stm32-DISCO_L475VG_IOT codal-stm32-PNUCLEO_WB55RG codal-stm32-STEAM32_WB55RG
+# BOARD_TARGET est la cible de la carte : elle fournit le modèle, l'application par défaut (Blink)
+# et le dossier scripts/ (OpenOCD, SVD). codal-steami-samples est une cible qui s'appuie sur elle
+# et qui contient les exemples.
+BOARD_TARGET := codal-stm32-STEAM32_WB55RG
+CODAL_TARGETS := $(BOARD_TARGET) codal-steami-samples
 CODAL_LIBRARIES := codal-core codal-stm32
 CODAL := codal
-DEFAULT_CODAL_TARGET := codal-stm32-STEAM32_WB55RG
+DEFAULT_CODAL_TARGET := $(BOARD_TARGET)
+
+# Exemple à construire avec la cible codal-steami-samples
+# (ex. make build_codal-steami-samples SAMPLE=BUTTONS_SAMPLE).
+# Vide : l'exemple par défaut de la cible.
+SAMPLE ?=
 
 # Références aux dépôts pour clonage et mise à jour
 REPOS := $(CODAL) $(CODAL_LIBRARIES) $(CODAL_TARGETS)
-BASE_URL := https://github.com/letssteam
+
+# Les couches communes de CODAL sont dans l'organisation letssteam, ce qui est propre à la STeaMi
+# est dans steamicc.
+LETSSTEAM_URL := https://github.com/letssteam
+STEAMICC_URL := https://github.com/steamicc
+STEAMICC_REPOS := codal-stm32-STEAM32_WB55RG codal-steami-samples
+
+# Macro pour obtenir l'adresse d'un dépôt à partir de son nom
+define _get_repo_url
+$(if $(filter $(STEAMICC_REPOS),$1),$(STEAMICC_URL),$(LETSSTEAM_URL))/$1
+endef
 
 # Macros utilitaires pour la gestion des fichiers et répertoires
 define _remove_file_if_exist
-	if [ -f $1 ] ; then 
-		echo "Remove $1" 
+	if [ -f $1 ] ; then
+		echo "Remove $1"
 		rm -f $1
 	fi
-	
+
 endef
 
 define _remove_directory_if_exist
-	if [ -d $1 ] ; then 
-		echo "Remove directory $1" 
+	if [ -d $1 ] ; then
+		echo "Remove directory $1"
 		rm -Rf $1
 	fi
 
 endef
 
 define _copy_directory_if_not_exist
-	if [ -d $1 ] ; then 
-		if [ ! -d $2/$1 ] ; then
-			echo "Copy directory $1 in $2" 
+	if [ -d $1 ] ; then
+		if [ ! -d $2/$$(basename $1) ] ; then
+			echo "Copy directory $1 in $2"
 			cp -r $1 $2
 		fi
 	fi
@@ -49,7 +68,12 @@ endef
 
 # Macro pour récupérer le nom de la target actuellement configurée dans le fichier codal.json s'il existe
 define _get_current_codal_target
-$(shell TARGET=$$(jq -r .target.name $(value CODAL)/codal.json);  if [ -z $$TARGET ]; then echo $(value DEFAULT_CODAL_TARGET); else echo $$TARGET; fi )
+$(shell TARGET=$$(jq -r .target.name $(value CODAL)/codal.json 2>/dev/null);  if [ -z $$TARGET ]; then echo $(value DEFAULT_CODAL_TARGET); else echo $$TARGET; fi )
+endef
+
+# Macro pour récupérer l'exemple actuellement configuré dans le fichier codal.json s'il existe
+define _get_current_sample
+$(shell jq -r '(.config // {}) | keys | .[0] // empty' $(value CODAL)/codal.json 2>/dev/null)
 endef
 
 # Macro pour la création du fichier codal.json d'une cible Codal spécifique
@@ -57,22 +81,28 @@ define _configure_current_codal_target
 	echo "Configuring $1 as current target"
 
 	# Création du fichier de configuration codal.json
-	
+
 	REPO_NAME="$(strip $1)"
 	REPO_PATH="codal/libraries/$$REPO_NAME"
-	REPO_URL="$(BASE_URL)/$$REPO_NAME"
+	REPO_URL="$(call _get_repo_url,$(strip $1))"
 
-	$(call _copy_directory_if_not_exist,$$REPO_PATH/scripts,$(CODAL))
+	# Les scripts d'OpenOCD et le fichier SVD viennent toujours de la cible de la carte
+	$(call _copy_directory_if_not_exist,codal/libraries/$(BOARD_TARGET)/scripts,$(CODAL))
+
+	CONFIG=""
+	if [ -n "$(strip $(EFFECTIVE_SAMPLE))" ]; then
+		CONFIG=", \"config\": { \"$(strip $(EFFECTIVE_SAMPLE))\": 1 }"
+	fi
 
 	echo \
 	"{
 	\"target\": {
-		\"name\": \"$$REPO_NAME\", 
+		\"name\": \"$$REPO_NAME\",
 		\"url\": \"$$REPO_URL\",
 		\"branch\": \"main\",
 		\"type\": \"git\",
 		\"dev\": true
-	}
+	}$$CONFIG
 	}" > codal/codal.json
 
 endef
@@ -94,10 +124,22 @@ define _build_codal_target
 	$(call _remove_directory_if_exist,codal/source)
 	$(call _remove_directory_if_exist,codal/scripts)
 
+	# Garder l'ancienne configuration pour la comparer à la nouvelle
+	if [ -f codal/codal.json ] ; then
+		cp codal/codal.json codal/codal.json.previous
+	fi
 	$(call _remove_file_if_exist,codal/codal.json)
 
 	# Création du fichier de configuration codal.json
 	$(call _configure_current_codal_target,$1)
+
+	# Un changement de cible ou d'exemple ne recompile pas les bibliothèques déjà construites :
+	# sans ce nettoyage, des objets de la construction précédente restent à l'édition de liens.
+	if [ -f codal/codal.json.previous ] && ! cmp -s codal/codal.json codal/codal.json.previous ; then
+		echo "Target or sample changed"
+		$(call _remove_directory_if_exist,codal/build)
+	fi
+	$(call _remove_file_if_exist,codal/codal.json.previous)
 
 	# Lancer la construction
 	$(call _build_current_codal_target)
@@ -107,7 +149,7 @@ endef
 define _build_current_codal_target
 	if [ -f $(CODAL)/codal.json ]; then
 		echo "Building $(call _get_current_codal_target)"
-		cd $(CODAL) 
+		cd $(CODAL)
 		./build.py -d
 	else
 		echo "$(CODAL)/codal.json does not exist ! Impossible to build"
@@ -116,19 +158,21 @@ define _build_current_codal_target
 
 endef
 
-# Génère le fichier codal.json uniquement s'il n'existe pas déjà 
+# Génère le fichier codal.json uniquement s'il n'existe pas déjà
 $(CODAL)/codal.json:
 	@$(call _configure_default_codal_target,$@)
 
 # Cible de build de la cible actuelle (si aucune n'est définie c'est la cible par défaut qui sera construite)
 .PHONY: build
-build: $(CODAL) $(CODAL)/codal.json
+build: EFFECTIVE_SAMPLE = $(or $(SAMPLE),$(call _get_current_sample))
+build: $(foreach repo,$(REPOS),$(call _get_repo_path,$(repo))) $(CODAL)/codal.json
 	@$(call _build_codal_target,$(call _get_current_codal_target))
 
 # Création des cibles de build pour chaque target de Codal
 define _build_codal_target_template
 .PHONY: build_$1
-build_$1: $(CODAL) $(foreach library,$(CODAL_LIBRARIES),$(call _get_repo_path,$(library))) $(call _get_repo_path,$1)
+build_$1: EFFECTIVE_SAMPLE = $$(SAMPLE)
+build_$1: $(foreach repo,$(REPOS),$(call _get_repo_path,$(repo)))
 	@$$(call _build_codal_target,$$(strip $$(subst build_,,$$@)))
 
 endef
@@ -182,7 +226,7 @@ define _clone_repo
 		echo "Repository $1 already cloned in $$REPO_DIR"
 	else
 		echo "Cloning repository $1..."
-		git clone -j8 $(BASE_URL)/$1.git $$REPO_DIR
+		git clone -j8 $(call _get_repo_url,$1).git $$REPO_DIR
 	fi
 
 endef
@@ -218,8 +262,8 @@ clean:
 # Vérification de l'état des dépôts pour garantir qu'il n'y a pas de modifications non commitées
 define _check_git_repository_is_clean
 	REPO_DIR=$(call _get_repo_path,$1)
-	
-	if [ -d $$REPO_DIR ] ; then 
+
+	if [ -d $$REPO_DIR ] ; then
 		echo "Entering $$REPO_DIR"
 		cd $$REPO_DIR
 
@@ -229,7 +273,7 @@ define _check_git_repository_is_clean
 			echo "There are uncommitted changes in the repository $$REPO_DIR"
 			exit 1
 		fi
-		
+
 		if ! git diff-index --cached --quiet --ignore-submodules HEAD --; then
 			echo "There are uncommitted changes in the repository $$REPO_DIR"
 			exit 1
@@ -276,7 +320,7 @@ all : clean setup build
 # Setup général incluant le clonage
 .PHONY : setup
 setup : clone_all
-	
+
 # Affiche toutes les cibles disponibles dans le Makefile
 .PHONY: list
 list:

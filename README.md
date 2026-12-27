@@ -1,123 +1,105 @@
-# Codal Let's STEAM tooling [![build-target](https://github.com/letssteam/codal-letssteam/actions/workflows/build-target.yml/badge.svg)](https://github.com/letssteam/codal-letssteam/actions/workflows/build-target.yml)
+# codal-steami
 
-This repository provides the tooling needed to set up the development environment for working with Codal on programmable boards such as the [STeaMi board](https://www.steami.cc/). This set of tools aims to make the development process simpler, faster, and more reproducible.
+[![build-target](https://github.com/steamicc/codal-steami/actions/workflows/build-target.yml/badge.svg)](https://github.com/steamicc/codal-steami/actions/workflows/build-target.yml)
 
-Codal is developed by Lancaster University. It provides an easy-to-use environment for programming board in the C/C++ language. It contains device drivers for all the hardware capabilities, and a suite of runtime mechanisms to make programming easier and more flexible. These range from control of the LED matrix display display control to peer-to-peer radio communication and secure Bluetooth Low Energy services.
+Development environment for [CODAL](https://github.com/lancaster-university/codal) on the
+[STeaMi](https://www.steami.cc/) board: one `Makefile`, one Docker image and one VS Code workspace
+to clone, build, flash and debug the CODAL repositories of the board together.
 
-Besides supporting development in C/C++, the runtime is specifically designed to support higher level languages targeting physical computing and computer science education. It is currently used as a support library for Microsoft MakeCode
+CODAL (Component Oriented Device Abstraction Layer) is the C++ runtime developed by Lancaster
+University, used as the support library of Microsoft MakeCode.
 
-## Overview
+The CODAL support of the board is being resumed (December 2026). The maintained ways to program the
+board are MicroPython and Arduino: see the [STeaMi wiki](https://wiki.steami.cc).
 
-### 1. Makefile for lifecycle management
+This repository is a fork of [codal-letssteam](https://github.com/letssteam/codal-letssteam), which
+builds several STM32 boards. This one only keeps the STeaMi.
 
-The repository includes a pre-configured Makefile with a set of targets to efficiently manage the lifecycle of a program written with Codal. This allows you to:
+## Repositories
 
-- Compile the code.
-- Manage dependencies.
-- Deploy the program to the target board.
-- Clean up generated intermediate files.
+`make setup` clones these repositories under `codal/`:
 
-The Makefile contains predefined targets for each stage of the development cycle to simplify repetitive operations.
+| Repository | Role | Cloned in |
+| --- | --- | --- |
+| [letssteam/codal](https://github.com/letssteam/codal) | Build system | `codal/` |
+| [letssteam/codal-core](https://github.com/letssteam/codal-core) | CODAL runtime | `codal/libraries/codal-core` |
+| [letssteam/codal-stm32](https://github.com/letssteam/codal-stm32) | STM32 drivers and board variant | `codal/libraries/codal-stm32` |
+| [steamicc/codal-stm32-STEAM32_WB55RG](https://github.com/steamicc/codal-stm32-STEAM32_WB55RG) | Target of the board: model, default application (Blink), debug scripts | `codal/libraries/codal-stm32-STEAM32_WB55RG` |
+| [steamicc/codal-steami-samples](https://github.com/steamicc/codal-steami-samples) | Samples, built as a target on top of the board target | `codal/libraries/codal-steami-samples` |
 
-### 2. Ready-to-use Docker image
-
-To avoid issues with installing various dependencies and to ensure a standardized environment, this repository offers a Docker image. This image contains all the dependencies needed to develop with Codal, making it easy to set up the development environment.
-
-The Docker image allows you to:
-
-- Quickly get a complete environment without manually installing tools on your machine.
-- Ensure reproducibility across different developers or machines.
-
-### 3. Dev container
-
-The repository includes a configuration for a Dev Container compatible with VSCode. This setup allows you to use the Docker image directly within the editor, providing a consistent and ready-to-use development environment.
-
-The advantages of the Dev Container are:
-
-- Having a unified environment that launches automatically when the workspace is opened.
-- Integrating all dependencies and configurations directly within the editor.
-
-### 4. VSCode workspace configuration
-
-This repository contains a pre-configured workspace for VSCode with:
-
-- The necessary folders for a Codal STM32 target.
-- C/C++ failback configuration to use Intellisense feature before first compilation
-- Build tasks that directly use the targets defined in the Makefile.
-- Debugger configuration to provide a complete development experience, from code editing to end-to-end debugging.
-
-This setup allows developers to benefit from a consistent experience when writing, compiling, and debugging their code for Codal.
+The layers shared with other boards stay in the `letssteam` organisation; what is specific to the
+STeaMi is in `steamicc`.
 
 ## Prerequisites
 
-- Docker must be installed on your machine.
-- VSCode with the `Remote - Containers` extension installed.
+- Docker.
+- VS Code with the Dev Containers extension, to work in the editor.
+
+The image [`letssteam/makecode-toolchain`](https://hub.docker.com/r/letssteam/makecode-toolchain)
+holds the compiler and the tools; nothing else is installed on the machine.
 
 ## Usage
 
-1. **Clone the repository**:
+### In VS Code
+
+1. Clone the repository:
 
    ```bash
-   git clone https://github.com/letssteam/codal-letssteam.git
-   cd codal-letssteam
+   git clone https://github.com/steamicc/codal-steami.git
+   cd codal-steami
    ```
 
-2. **Open with VSCode**:
+2. Open `codal-steami.code-workspace` and choose "Open Workspace".
+3. Choose "Reopen in Container". The first start clones the repositories and builds the Blink.
+4. Use the build tasks of the workspace: they call the targets of the `Makefile`.
 
-   - Open VSCode.
-   - Open the file `codal-letssteam.code-workspace` and click on `Open Workspace` button.
-   - Choose the "Open in a Dev Container" option to automatically configure the environment.
+### From a terminal
 
-3. **Use build tasks**:
+Without VS Code, run `make` in the image:
 
-   - Use the tasks defined in the Makefile to compile and deploy your program.
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work \
+    letssteam/makecode-toolchain:latest make setup build
+```
 
-## Examples
+## Make targets
 
-Here are some common targets you can use to manage your project (all these make target are avalaible through VSCode tasks):
+| Command | Effect |
+| --- | --- |
+| `make setup` | Clone the repositories that are missing. |
+| `make build` | Build the current target and sample (the Blink of the board target the first time). |
+| `make build_codal-stm32-STEAM32_WB55RG` | Build the default application of the board target (Blink). |
+| `make build_codal-steami-samples SAMPLE=BUTTONS_SAMPLE` | Build one sample. Without `SAMPLE`, the default sample. |
+| `make build_all` | Build both targets. |
+| `make pull_all` | Update every repository (`git pull --ff-only origin main`). |
+| `make flash` | Build, then flash through the debug probe with pyOCD. |
+| `make flash_openocd` | Build, then flash with OpenOCD. |
+| `make clean` | Remove the build folder and the copied files. |
+| `make deepclean` | Remove `codal/`, after checking that no repository has uncommitted changes. |
+| `make list` | List every target. |
 
-1. **Setup the environment**:
+The names of the samples are the flags tested in
+[`samples/main.cpp`](https://github.com/steamicc/codal-steami-samples/blob/main/samples/main.cpp)
+of the samples repository.
 
-   ```bash
-   make setup
-   ```
+The build writes `codal/STM32.hex` and `codal/STM32.bin`. Without a debug probe, copy one of them
+to the `STeaMi` USB volume to flash the board.
 
-   This target installs all necessary dependencies and sets up the environment for development.
+A build with another target or another sample starts from an empty build folder: the libraries
+are not rebuilt otherwise, and objects of the previous build would be linked.
 
-2. **Build the project**:
+## Debugging
 
-   ```bash
-   make build
-   ```
+The workspace has two Cortex-Debug configurations, "Debug (OpenOCD)" and "Debug (PyOCD)". They use
+the files of `scripts/` in the board target (`openocd.cfg`, `STM32.svd`), which the `Makefile`
+copies to `codal/scripts`.
 
-   This target compiles the source code and produces the binary ready to be deployed to the target board. By default, the first build will configure codal for the STeaMi target. If you want to use a specific target, you need to call make one time with a codal target specific build command (_i.e_ `build_codal-stm32-DISCO_L475VG_IOT`, `build_codal-stm32-PNUCLEO_WB55RG` or `build_codal-stm32-STEAM32_WB55RG`).
+## Contributing
 
-3. **Clean the project**:
-
-   ```bash
-   make clean
-   ```
-
-   This target cleans up the intermediate files generated during the build process, keeping the workspace tidy.
-
-4. **Flash the firmware**:
-
-   ```bash
-   make flash
-   ```
-
-   This target flashes the compiled binary to the board, making it ready for execution.
-
-5. **List all the makefile targets**:
-   ```bash
-   make list
-   ```
-   This target give the list of all the targets available. Some target are generic so it's hard to find it directly by opening the makefile.
-
-## Contributions
-
-Contributions are welcome. Please open an issue before submitting a pull request to discuss your proposal.
+Open an issue before a pull request. Commits follow
+[Conventional Commits](https://www.conventionalcommits.org) (`commitlint.config.js`); C and C++
+sources follow `.clang-format`.
 
 ## License
 
-This project is licensed under the MIT License.
+MIT.
