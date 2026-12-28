@@ -325,9 +325,14 @@ define _check_git_repository_is_clean
 
 endef
 
+# Dépôts que CMake a clonés pendant une construction, sans passer par ce Makefile
+# (arduino-steami-lib, à la version qu'épinglent les exemples)
+KNOWN_PATHS := $(foreach repo,$(REPOS),$(call _get_repo_path,$(repo)))
+OTHER_REPOS = $(filter-out $(KNOWN_PATHS),$(patsubst %/.git,%,$(wildcard codal/libraries/*/.git)))
+
 # Macro pour vérifier tous les dépôts
 define _check_git_repositories_are_clean
-	$(foreach repo,$(REPOS), $(call _check_git_repository_is_clean,$(repo)))
+	$(foreach repo,$(REPOS) $(OTHER_REPOS),$(call _check_git_repository_is_clean,$(repo)))
 
 endef
 
