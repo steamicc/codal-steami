@@ -20,8 +20,3 @@ indent_style = tab
 
 [*.md]
 trim_trailing_whitespace = false
-
-# Third-party scripts, kept as they are.
-[scripts/*]
-trim_trailing_whitespace = unset
-insert_final_newline = unset
