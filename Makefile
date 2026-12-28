@@ -183,19 +183,58 @@ $(foreach target,$(CODAL_TARGETS),$(eval $(call _build_codal_target_template,$(t
 .PHONY:build_all
 build_all: |$(foreach target,$(CODAL_TARGETS),build_$(target))
 
-# Tagging des cibles après build
+# Macro pour préparer une nouvelle version d'une cible : une branche, avec target-locked.json à jour.
+# « build.py -l » de CODAL pousse directement sur main, ce que les dépôts refusent : ici, rien n'est
+# commité ni poussé, la version passe par une pull request.
+define _prepare_codal_target_version
+	set -e
+	REPO_DIR=$(call _get_repo_path,$1)
+	VERSION="$(strip $(VERSION))"
+	BRANCH="chore/snapshot-$$(echo "$$VERSION" | tr . -)"
+
+	if ! echo "$$VERSION" | grep -qxE 'v[0-9]+\.[0-9]+\.[0-9]+'; then
+		echo "Give the new version, for example: make tag_$1 VERSION=v1.2.0"
+		exit 1
+	fi
+
+	$(call _check_git_repository_is_clean,$1)
+
+	cd $$REPO_DIR
+	git fetch --tags origin main
+
+	LAST=$$(git tag --list 'v*' | sort -V | tail -n 1)
+	if [ "$$(printf '%s\n' "$$LAST" "$$VERSION" | sort -V | tail -n 1)" != "$$VERSION" ] || [ "$$LAST" = "$$VERSION" ]; then
+		echo "$$VERSION must be higher than the last version, $$LAST"
+		exit 1
+	fi
+
+	PREVIOUS=$$(git symbolic-ref --quiet --short HEAD || git rev-parse HEAD)
+	git switch --no-track -c "$$BRANCH" origin/main
+	if ! python3 scripts/snapshot.py "$$VERSION"; then
+		git restore target-locked.json
+		git switch "$$PREVIOUS" 2>/dev/null || git switch --detach "$$PREVIOUS"
+		git branch -D "$$BRANCH"
+		exit 1
+	fi
+
+	echo ""
+	echo "$$VERSION is ready in $$REPO_DIR, on the branch $$BRANCH. Nothing is committed nor pushed."
+	echo "The libraries are those of the server, not your local copies. Then:"
+	echo "  1. check target-locked.json, commit it, push the branch and open a pull request;"
+	echo "  2. once it is merged, put the tag $$VERSION on the merged commit and push the tag."
+
+endef
+
+# Préparation d'une version de chaque cible (ex. make tag_codal-stm32-STEAM32_WB55RG VERSION=v1.2.0).
+# Pas de tag_all : chaque cible a son propre numéro de version.
 define _tag_codal_target_template
 .PHONY: tag_$1
-tag_$1: build_$1
-	@cd $(CODAL)
-	./build.py -l
+tag_$1: $(call _get_repo_path,$1)
+	@$$(call _prepare_codal_target_version,$1)
 
 endef
 
 $(foreach target,$(CODAL_TARGETS),$(eval $(call _tag_codal_target_template,$(target))))
-
-.PHONY:tag_all
-tag_all: |$(foreach target,$(CODAL_TARGETS),tag_$(target))
 
 # Pull des dépôts pour les mettre à jour
 define _pull_repo
