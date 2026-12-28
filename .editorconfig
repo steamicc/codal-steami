@@ -20,5 +20,3 @@ indent_style = tab
 
 [*.md]
 trim_trailing_whitespace = false
-
-# Third-party scripts, kept as they are.
