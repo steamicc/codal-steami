@@ -325,6 +325,45 @@ define _check_git_repository_is_clean
 
 endef
 
+# Vérifie qu'un dépôt ne contient rien qui n'existe que sur cette machine : fichiers non suivis (hors
+# .gitignore), commits absents du serveur (branches et HEAD détachée) et stashs.
+# Les dépôts clonés dans codal/libraries sont des dossiers non suivis du dépôt codal : ils sont
+# vérifiés à part.
+define _check_git_repository_has_no_local_work
+	REPO_DIR=$(call _get_repo_path,$1)
+
+	if [ -d $$REPO_DIR ] ; then
+		cd $$REPO_DIR
+
+		FOUND=$$(git ls-files --others --exclude-standard | grep -vxE 'libraries/[^/]+/')
+		if [ -n "$$FOUND" ]; then
+			echo "There are untracked files in the repository $$REPO_DIR:"
+			echo "$$FOUND"
+			exit 1
+		fi
+
+		if ! FOUND=$$(git log --oneline --decorate HEAD --branches --not --remotes); then
+			echo "Cannot read the commits of the repository $$REPO_DIR"
+			exit 1
+		fi
+		if [ -n "$$FOUND" ]; then
+			echo "There are unpushed commits in the repository $$REPO_DIR:"
+			echo "$$FOUND"
+			exit 1
+		fi
+
+		FOUND=$$(git stash list)
+		if [ -n "$$FOUND" ]; then
+			echo "There are stashes in the repository $$REPO_DIR:"
+			echo "$$FOUND"
+			exit 1
+		fi
+
+		cd $(ROOT_DIR)
+	fi
+
+endef
+
 # Dépôts que CMake a clonés pendant une construction, sans passer par ce Makefile
 # (arduino-steami-lib, à la version qu'épinglent les exemples)
 KNOWN_PATHS := $(foreach repo,$(REPOS),$(call _get_repo_path,$(repo)))
@@ -332,7 +371,7 @@ OTHER_REPOS = $(filter-out $(KNOWN_PATHS),$(patsubst %/.git,%,$(wildcard codal/l
 
 # Macro pour vérifier tous les dépôts
 define _check_git_repositories_are_clean
-	$(foreach repo,$(REPOS) $(OTHER_REPOS),$(call _check_git_repository_is_clean,$(repo)))
+	$(foreach repo,$(REPOS) $(OTHER_REPOS),$(call _check_git_repository_is_clean,$(repo))$(call _check_git_repository_has_no_local_work,$(repo)))
 
 endef
 

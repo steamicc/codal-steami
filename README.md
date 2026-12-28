@@ -77,7 +77,7 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work
 | `make flash` | Build, then flash through the debug probe with pyOCD. |
 | `make flash_openocd` | Build, then flash with OpenOCD. |
 | `make clean` | Remove the build folder and the copied files. |
-| `make deepclean` | Remove `codal/`, after checking that no repository has uncommitted changes. |
+| `make deepclean` | Remove `codal/`, after checking that no repository has uncommitted changes, untracked files, unpushed commits or stashes. |
 | `make list` | List every target. |
 
 The names of the samples are the flags tested in
