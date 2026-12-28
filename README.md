@@ -72,6 +72,7 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work
 | `make build_codal-steami-samples SAMPLE=LEDS_BOUTONS_SAMPLE` | Build one sample. Without `SAMPLE`, the default sample. |
 | `make build_all` | Build both targets. |
 | `make pull_all` | Update every repository (`git pull --ff-only origin main`). |
+| `make tag_codal-stm32-STEAM32_WB55RG VERSION=v1.2.0` | Prepare a version of a target: a branch with a new `target-locked.json`, to commit and open as a pull request. Same for `tag_codal-steami-samples`. |
 | `make flash` | Build, then flash through the debug probe with pyOCD. |
 | `make flash_openocd` | Build, then flash with OpenOCD. |
 | `make clean` | Remove the build folder and the copied files. |
