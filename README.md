@@ -24,6 +24,7 @@ builds several STM32 boards. This one only keeps the STeaMi.
 | [letssteam/codal](https://github.com/letssteam/codal) | Build system | `codal/` |
 | [letssteam/codal-core](https://github.com/letssteam/codal-core) | CODAL runtime | `codal/libraries/codal-core` |
 | [letssteam/codal-stm32](https://github.com/letssteam/codal-stm32) | STM32 drivers and board variant | `codal/libraries/codal-stm32` |
+| [letssteam/codal-jacdac](https://github.com/letssteam/codal-jacdac) | Jacdac, used by the samples | `codal/libraries/codal-jacdac` |
 | [steamicc/codal-stm32-STEAM32_WB55RG](https://github.com/steamicc/codal-stm32-STEAM32_WB55RG) | Target of the board: model, default application (Blink), debug scripts | `codal/libraries/codal-stm32-STEAM32_WB55RG` |
 | [steamicc/codal-steami-samples](https://github.com/steamicc/codal-steami-samples) | Samples, built as a target on top of the board target | `codal/libraries/codal-steami-samples` |
 

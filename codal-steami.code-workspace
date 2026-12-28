@@ -16,6 +16,10 @@
       "path": "codal/libraries/codal-stm32"
     },
     {
+      "name": "codal-jacdac",
+      "path": "codal/libraries/codal-jacdac"
+    },
+    {
       "name": "codal-stm32-STEAM32_WB55RG",
       "path": "codal/libraries/codal-stm32-STEAM32_WB55RG"
     },
@@ -56,6 +60,8 @@
       "${workspaceFolder:codal-stm32}/source/stm32/usb/cdc/*",
       "${workspaceFolder:codal-stm32}/source/stm32/usb/hid/*",
       "${workspaceFolder:codal-stm32}/source/stm32/usb/webusb/*",
+      "${workspaceFolder:codal-jacdac}/inc/*",
+      "${workspaceFolder:codal-jacdac}/jacdac/*",
       "${workspaceFolder:codal-stm32}/system/CMSIS_5/CMSIS/Core/Include/*",
       "${workspaceFolder:codal-stm32}/variants/STM32WBxx/WB55R(C-E-G)V/*",
       "${workspaceFolder:codal-stm32}/system/Drivers/CMSIS/Device/ST/STM32WBxx/Include/*",

@@ -10,7 +10,7 @@ ROOT_DIR := $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 # et qui contient les exemples.
 BOARD_TARGET := codal-stm32-STEAM32_WB55RG
 CODAL_TARGETS := $(BOARD_TARGET) codal-steami-samples
-CODAL_LIBRARIES := codal-core codal-stm32
+CODAL_LIBRARIES := codal-core codal-stm32 codal-jacdac
 CODAL := codal
 DEFAULT_CODAL_TARGET := $(BOARD_TARGET)
 
