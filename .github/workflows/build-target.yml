@@ -72,3 +72,18 @@ jobs:
       - uses: jayqi/failed-build-issue-action@20c082d7b8ad9e32464211b83fe07b1175164335 # v1.4.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  # Green when all the other jobs of the workflow are. Required check: do not rename it.
+  ci-ok:
+    name: ci-ok
+    needs: [lint, build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Read the results of the other jobs
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
+          jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"

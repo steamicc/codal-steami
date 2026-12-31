@@ -67,7 +67,7 @@ docs: Explain how to build one sample.
 
 | Check | Where | What |
 | --- | --- | --- |
-| `build-target` | each pull request, `main` | job `lint`: workflows and toolchain image; job `build`: `make setup`, `make build_all`, then one more sample |
+| `build-target` | each pull request, `main` | job `lint`: workflows and toolchain image; job `build`: `make setup`, `make build_all`, then one more sample; job `ci-ok`: green when both are |
 | `check-commits` | each pull request | branch name, commit messages |
 | `pr-title` | each pull request | pull request title |
 
