@@ -18,24 +18,18 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    container:
-      # Same image as .devcontainer/Dockerfile and README.md: the first step checks it.
-      image: letssteam/makecode-toolchain:latest@sha256:957c27d3d589234f31a24e7ecb4dd5dc336055413b0161c751c3fbfeeef5f909
-      options: --user 1001 --security-opt no-new-privileges
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # The job runs in a container without Docker: the released binary, checked.
       - name: Lint the workflows (actionlint 1.7.12)
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/actionlint.tar.gz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
-          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
-          "$RUNNER_TEMP/actionlint" -color -shellcheck= -pyflakes=
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro" -w /repo
+          rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+          -color -shellcheck= -pyflakes=
 
       - name: Check that the toolchain image is the same everywhere
         run: |
@@ -43,6 +37,17 @@ jobs:
             .devcontainer/Dockerfile README.md .github/workflows/build-target.yml |
             grep -v '\[' | sort | uniq -c | tee /tmp/images
           test "$(wc -l < /tmp/images)" -eq 1
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      # Same image as .devcontainer/Dockerfile and README.md: the job lint checks it.
+      image: letssteam/makecode-toolchain:latest@sha256:957c27d3d589234f31a24e7ecb4dd5dc336055413b0161c751c3fbfeeef5f909
+      options: --user 1001 --security-opt no-new-privileges
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Clone the CODAL repositories
         run: make setup
@@ -56,7 +61,7 @@ jobs:
 
   notify:
     name: Notify failed build
-    needs: [build]
+    needs: [lint, build]
     if: failure() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
